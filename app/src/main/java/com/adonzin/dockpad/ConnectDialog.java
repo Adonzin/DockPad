@@ -303,7 +303,7 @@ final class ConnectDialog {
                 waitFor("Waiting for Developer options… DockPad tries again by itself.");
                 break;
             case NO_WIFI:
-                first = action("Open Wi-Fi settings", () -> a.openSettings(Settings.ACTION_WIFI_SETTINGS));
+                first = action(Starter.wifiSwitchedOn(a) ? "Choose a Wi-Fi network" : "Turn on Wi-Fi", a::openWifiPanel);
                 action("Try again", this::connect);
                 waitFor("Waiting for Wi-Fi… DockPad tries again by itself as soon as it's connected.");
                 break;

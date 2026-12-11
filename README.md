@@ -131,7 +131,9 @@ To use a theme you made: press **Save theme file**, copy the `.dockpadtheme` fil
 ## Install
 
 1. On your handheld, download **DockPad.apk** from [the latest release](../../releases/latest) and install it.
-2. Open DockPad. A short guide walks you through setup (with the touch screen or a controller). Each step ticks itself when it's done and moves on by itself:
+2. Open DockPad and choose **Set up automatically** (new, still being tested): DockPad goes through Android's settings for you (Developer options, Wireless debugging, allowing the network, reading the pairing code and pairing) and starts. Android needs you to switch on **DockPad automatic setup** in Accessibility once (for apps not from the Play Store, first: App info → ⋮ → Allow restricted settings). It's only used for setup, only inside Settings, and switches itself off when done. If your handheld has a screen lock, Android asks for your PIN once. If any step doesn't work on your handheld, DockPad hands over to the guide at that step.
+
+   Or go step by step: a short guide walks you through setup (with the touch screen or a controller). Each step ticks itself when it's done and moves on by itself:
    1. Turn on Developer options.
    2. Connect to Wi-Fi.
    3. Pair and turn on: tap **Pair**, and DockPad's pairing screen opens with Wireless debugging next to it (DockPad opens the Wireless debugging page directly where Android allows it). Turn Wireless debugging on; if Android asks "Allow wireless debugging on this network?", tick **Always allow on this network**. Tap **Pair device with pairing code** (not the QR code one), and type the code into DockPad. It connects and turns on by itself.
@@ -143,7 +145,7 @@ To use a theme you made: press **Save theme file**, copy the `.dockpadtheme` fil
 
 **Keeping it connected:**
 - **Pairing doesn't expire.** Android forgets a pairing that isn't used for 7 days. DockPad turns on Android's "Disable adb authorization timeout" so its pairing stays (**Settings → Keep DockPad's pairing from expiring**, on by default; turning it off restores Android's 7 days).
-- **No Wi-Fi when the handheld starts?** DockPad starts the moment Wi-Fi connects.
+- **No Wi-Fi when the handheld starts** (for example docked on Ethernet with Wi-Fi off)? A notification turns Wi-Fi on or picks a network in one tap, and DockPad starts the moment Wi-Fi connects. Any network works, even a phone hotspot without internet; Ethernet stays in use. Leaving Wi-Fi switched on next to Ethernet means nothing to tap at all.
 - **Off?** The Home tab says why the last try failed, and **Turn on** opens the connection screen with the fix.
 
 ### Connection screen

@@ -24,6 +24,8 @@
         tools:ignore="ProtectedPermissions" />
 
     <queries>
+        <package android:name="com.android.settings" />
+        <package android:name="com.android.systemui" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -70,6 +72,19 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="One-time pairing with the device's own Wireless debugging so DockPad can manage game controllers" />
+        </service>
+
+        <service
+            android:name=".AutoSetupService"
+            android:exported="true"
+            android:label="@string/auto_setup_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/auto_setup_service" />
         </service>
 
         <service

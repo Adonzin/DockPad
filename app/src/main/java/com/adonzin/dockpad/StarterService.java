@@ -54,16 +54,35 @@ public class StarterService extends Service {
             stopForeground(STOP_FOREGROUND_REMOVE);
         } else {
             String msg = r == null ? "Unknown problem." : r.message;
-            if (!wifiConnected() || (r != null && r.problem == Starter.Problem.NO_WIFI)) {
-                msg = Starter.noWifiMessage(this) + " DockPad starts by itself as soon as Wi-Fi connects.";
+            String title = "DockPad didn't start";
+            boolean noWifi = !wifiConnected() || (r != null && r.problem == Starter.Problem.NO_WIFI);
+            if (noWifi) {
+                // one tap: Android's Wi-Fi panel; DockPad starts by itself once Wi-Fi connects
+                title = Starter.wifiSwitchedOn(this) ? "Join Wi-Fi for a moment to start DockPad"
+                        : "Turn on Wi-Fi for a moment to start DockPad";
+                msg = "DockPad starts through Wireless debugging, which needs Wi-Fi for a few seconds"
+                        + (Starter.ethernetConnected(this) ? " (Ethernet stays in use)" : "")
+                        + ". Any network works, even a phone hotspot without internet. It starts by itself as soon as "
+                        + "Wi-Fi connects.";
                 if (!Starter.wifiConnected(this)) Watchdog.whenWifiConnects(this);
+            } else {
+                msg += " Tap to open DockPad's connection screen.";
             }
-            msg += " Tap to open DockPad's connection screen.";
             stopForeground(STOP_FOREGROUND_DETACH);
             android.app.PendingIntent fix = android.app.PendingIntent.getActivity(this, 3, MainActivity.connectIntent(this),
                     android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT);
-            Notification.Builder nb = Notifications.builder(this, "DockPad didn't start", msg)
+            Notification.Builder nb = Notifications.builder(this, title, msg)
                     .setContentIntent(fix).setAutoCancel(true);
+            if (noWifi) {
+                android.app.PendingIntent wifi = android.app.PendingIntent.getActivity(this, 5,
+                        new android.content.Intent(android.provider.Settings.Panel.ACTION_WIFI)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+                nb.setContentIntent(wifi);
+                nb.addAction(new Notification.Action.Builder(
+                        android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_notification),
+                        Starter.wifiSwitchedOn(this) ? "Choose Wi-Fi" : "Turn on Wi-Fi", wifi).build());
+            }
             if (r != null && (r.problem == Starter.Problem.WIRELESS_DEBUGGING_OFF
                     || r.problem == Starter.Problem.NETWORK_NOT_ALLOWED)) {
                 nb.addAction(PairingService.openWirelessDebuggingAction(this));

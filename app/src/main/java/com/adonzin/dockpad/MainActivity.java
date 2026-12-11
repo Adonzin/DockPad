@@ -218,6 +218,98 @@ public class MainActivity extends AppCompatActivity implements ShortcutEditor.Ho
         ConnectDialog.show(this, false);
     }
 
+    // ---- automatic setup
+
+    /** Sets DockPad up through Settings by itself (with the accessibility permission, used only for this). */
+    void startAutoSetup() {
+        if (!Starter.wifiConnected(this)) {
+            new DpDialog(this).setTitle("Connect to Wi-Fi first")
+                    .setMessage(Starter.noWifiMessage(this))
+                    .setPositiveButton("Open Wi-Fi", (d, w) -> openWifiPanel())
+                    .setNegativeButton("Cancel", null).show();
+            return;
+        }
+        if (AutoSetupService.isEnabled(this)) {
+            AutoSetupService.begin(this);
+            return;
+        }
+        new DpDialog(this)
+                .setTitle("Set up automatically")
+                .setMessage("DockPad can do the whole setup for you: turn on Developer options and Wireless debugging, "
+                        + "allow the network, pair and start. You watch; it takes about half a minute.\n\n"
+                        + "For that, Android needs you to switch on \"DockPad automatic setup\" in Accessibility, "
+                        + "once. It's only used for this, only inside Settings, and it switches itself off when done.\n\n"
+                        + "1. Android may grey the switch out for apps not from the Play Store. If so: App info → ⋮ "
+                        + "(top right) → Allow restricted settings.\n"
+                        + "2. Accessibility → DockPad automatic setup → On → Allow.\n\n"
+                        + "Come back to DockPad and setup starts by itself.")
+                .setPositiveButton("Open Accessibility", (d, w) -> {
+                    prefs.autoSetupAsked(true);
+                    openAccessibility();
+                })
+                .setNeutralButton("App info", (d, w) -> {
+                    prefs.autoSetupAsked(true);
+                    try {
+                        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.parse("package:" + getPackageName())));
+                    } catch (Exception e) {
+                        openSettings(Settings.ACTION_SETTINGS);
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void openAccessibility() {
+        String me = new android.content.ComponentName(this, AutoSetupService.class).flattenToString();
+        try { // straight to DockPad's switch, where Android allows it
+            Intent i = new Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS");
+            i.putExtra(Intent.EXTRA_COMPONENT_NAME, me);
+            startActivity(i);
+            return;
+        } catch (Exception ignored) {
+        }
+        openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+    }
+
+    void openWifiPanel() {
+        try {
+            startActivity(new Intent(Settings.Panel.ACTION_WIFI));
+        } catch (Exception e) {
+            openSettings(Settings.ACTION_WIFI_SETTINGS);
+        }
+    }
+
+    private void autoSetupResult(String how, String why) {
+        refreshSetup();
+        if ("done".equals(how)) {
+            Toast.makeText(this, "DockPad is set up and on", Toast.LENGTH_LONG).show();
+            if (guide != null) {
+                if (guide.isShowing()) guide.refresh();
+                else guide.resume();
+            }
+            return;
+        }
+        String where;
+        switch (how) {
+            case "DEVELOPER_OPTIONS": where = "turning on Developer options"; break;
+            case "WIRELESS_DEBUGGING": where = "turning on Wireless debugging"; break;
+            case "PAIR_SCREEN": case "CODE": where = "opening pairing"; break;
+            case "PAIRING": where = "pairing"; break;
+            case "STARTING": where = "starting DockPad"; break;
+            default: where = "the start"; break;
+        }
+        new DpDialog(this)
+                .setTitle("Automatic setup stopped")
+                .setMessage("It stopped at " + where + (why == null ? ". This handheld's settings screens may look "
+                        + "different from what DockPad expects." : ": " + why)
+                        + "\n\nYou can carry on by hand from that step: the guide takes you through it.")
+                .setPositiveButton("Continue by hand", (d, w) -> guide.resume())
+                .setNeutralButton("Try again", (d, w) -> startAutoSetup())
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
     // ---- handheld controls
 
     /** Ways to open the quick menu (or anything else) from the handheld itself. */
@@ -574,6 +666,16 @@ public class MainActivity extends AppCompatActivity implements ShortcutEditor.Ho
         if (findViewById(R.id.theme_name) != null) showThemeName();
         autoStartTried = false; // each visit may try once to bring DockPad back
         Intent in = getIntent();
+        if (in != null && in.getStringExtra(EXTRA_AUTO_SETUP) != null) { // automatic setup finished or stopped
+            String how = in.getStringExtra(EXTRA_AUTO_SETUP), why = in.getStringExtra(EXTRA_AUTO_SETUP_WHY);
+            in.removeExtra(EXTRA_AUTO_SETUP);
+            in.removeExtra(EXTRA_AUTO_SETUP_WHY);
+            autoStartTried = true;
+            ui.post(() -> autoSetupResult(how, why));
+        } else if (prefs.autoSetupAsked() && AutoSetupService.isEnabled(this)) { // back from turning it on
+            prefs.autoSetupAsked(false);
+            ui.postDelayed(() -> AutoSetupService.begin(this), 600);
+        }
         if (in != null && in.getBooleanExtra(EXTRA_CONNECT, false)) { // from a failed start elsewhere
             in.removeExtra(EXTRA_CONNECT);
             autoStartTried = true;
@@ -591,6 +693,7 @@ public class MainActivity extends AppCompatActivity implements ShortcutEditor.Ho
 
     /** Opens the connection screen (from a tile or notification after starting failed). */
     static final String EXTRA_CONNECT = "dockpad.connect";
+    static final String EXTRA_AUTO_SETUP = "dockpad.autoSetup", EXTRA_AUTO_SETUP_WHY = "dockpad.autoSetupWhy";
 
     static Intent connectIntent(android.content.Context c) {
         return new Intent(c, MainActivity.class).putExtra(EXTRA_CONNECT, true)
@@ -792,7 +895,10 @@ public class MainActivity extends AppCompatActivity implements ShortcutEditor.Ho
         // one path: the guide, opened at the step that's next
         int n = !dev ? 1 : !wifi ? 2 : 3;
         String what = !dev ? "Turn on Developer options" : !wifi ? "Connect to Wi-Fi" : "Pair and turn on DockPad";
-        addSetupStep(false, "Setup: step " + n + " of 6 · " + what,
+        addSetupStep(false, "Set up automatically",
+                "DockPad goes through Android's settings for you and pairs itself. You allow it once.",
+                "Start", this::startAutoSetup);
+        addSetupStep(false, "Or step by step: " + n + " of 6 · " + what,
                 "The setup guide walks you through it, and each step ticks itself when it's done.",
                 "Continue", () -> guide.resume());
         if (new java.io.File(getFilesDir(), "adb_private.key").exists()) {

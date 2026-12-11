@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">DockPad</string>
+    <string name="auto_setup_label">DockPad automatic setup</string>
+    <string name="auto_setup_summary">Sets DockPad up for you in Android\'s settings, then switches itself off.</string>
+    <string name="auto_setup_description">Only used when you start automatic setup in DockPad. It turns on Developer options and Wireless debugging, allows the network, reads the pairing code and pairs, all inside Android\'s Settings. It does nothing else, reads nothing else, and switches itself off as soon as setup is done or stopped.</string>
 </resources>

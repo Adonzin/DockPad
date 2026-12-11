@@ -152,7 +152,7 @@ final class FirstRunGuide {
 
     /** Opens the guide at the first step that isn't done yet. */
     void resume() {
-        show();
+        if (!isShowing()) show();
         boolean dev = Settings.Global.getInt(a.getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1;
         go(!dev ? 1 : !a.wifiConnected() && !a.isReady() ? 2 : !a.isRunning() ? 3 : 4);
     }
@@ -181,7 +181,8 @@ final class FirstRunGuide {
                 bullet("A quick menu over any game: Home, screenshots, controllers, your own commands.");
                 bullet("Shortcuts: button combos for anything you do often.");
                 bullet("Multiplayer: each extra controller is its own player.");
-                text("Setup takes about two minutes and is only needed once.");
+                text("Setup is only needed once. DockPad can do it for you, or you can go step by step (about two minutes).");
+                first = action("Set up automatically", a::startAutoSetup);
                 break;
             case 1:
                 title("Turn on Developer options");
