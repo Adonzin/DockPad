@@ -109,6 +109,9 @@ final class Prefs {
     void paired(boolean v) { p.edit().putBoolean("paired", v).apply(); }
 
     /** Close the quick menu by itself when the last external controller goes (back to handheld play). */
+    boolean startWhenControllerConnects() { return p.getBoolean("startWhenControllerConnects", true); }
+    void startWhenControllerConnects(boolean v) { p.edit().putBoolean("startWhenControllerConnects", v).apply(); }
+
     boolean autoSetupAsked() { return p.getBoolean("autoSetupAsked", false); }
     void autoSetupAsked(boolean v) { p.edit().putBoolean("autoSetupAsked", v).apply(); }
 

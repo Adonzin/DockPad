@@ -172,6 +172,13 @@ public final class Starter {
         Result r;
         try {
             r = startLogged(c, turnOffWirelessDebuggingAfter, logged);
+            // Wireless debugging sometimes isn't reachable right after turning on: restart it once, by itself
+            if (!r.ok && (r.problem == Problem.CONNECT || r.problem == Problem.SERVICE) && canControlWirelessDebugging(c)) {
+                logged.step("Restarting Wireless debugging and trying once more…");
+                setWirelessDebugging(c, false);
+                sleep(1200);
+                r = startLogged(c, turnOffWirelessDebuggingAfter, logged);
+            }
         } catch (RuntimeException e) {
             r = Result.fail(Problem.OTHER, "Couldn't start: " + e);
         }
@@ -276,9 +283,10 @@ public final class Starter {
             weTurnedOn = true;
             // Android switches it straight back off when it won't run on this network
             // (no Wi-Fi, or it's asking "Allow wireless debugging on this network?").
+            // (it flips back within a moment; past that, go on: the connection attempts notice it too)
             boolean stayed = false;
-            for (int i = 0; i < 10; i++) {
-                sleep(300);
+            for (int i = 0; i < 6; i++) {
+                sleep(150);
                 stayed = wirelessDebuggingOn(c);
                 if (!stayed) break;
             }
@@ -360,6 +368,11 @@ public final class Starter {
             }
             // Lets DockPad switch wireless debugging on by itself after a restart.
             note(say, "grant", run(m, "pm grant " + pkg + " android.permission.WRITE_SECURE_SETTINGS"));
+            // so DockPad can turn itself on when a Bluetooth controller connects, with no prompt
+            if (android.os.Build.VERSION.SDK_INT >= 31
+                    && c.checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                note(say, "grant bt", run(m, "pm grant " + pkg + " android.permission.BLUETOOTH_CONNECT"));
+            }
             String apk = c.getApplicationInfo().sourceDir;
             say.step("App file: " + shorten(run(m, "ls -l " + apk).trim()));
             // A DockPad service that didn't answer (stuck, or left from another install) would keep

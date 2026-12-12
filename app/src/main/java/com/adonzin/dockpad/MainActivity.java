@@ -980,7 +980,10 @@ public class MainActivity extends AppCompatActivity implements ShortcutEditor.Ho
         bridgeTitle.setText("Turning on…");
         bridgeSubtitle.setText("Connecting to Wireless debugging…");
         bg.execute(() -> {
-            Starter.Result r = Starter.start(this, prefs.turnOffWirelessDebugging());
+            Starter.Result r = Starter.start(this, prefs.turnOffWirelessDebugging(),
+                    t -> ui.post(() -> {
+                        if (starting) bridgeSubtitle.setText(t);
+                    }));
             ui.post(() -> {
                 starting = false;
                 if (r.ok) {
@@ -1403,6 +1406,10 @@ public class MainActivity extends AppCompatActivity implements ShortcutEditor.Ho
         addSwitch(appSettings, "Start automatically after a restart",
                 "After pairing, DockPad turns itself back on when the device restarts (needs Wi-Fi).",
                 prefs.autoStart(), prefs::autoStart);
+        addSwitch(appSettings, "Turn on when a controller connects",
+                "If DockPad is off (say, the handheld restarted without Wi-Fi), connecting a Bluetooth controller "
+                        + "turns it on. Not after you turned DockPad off yourself.",
+                prefs.startWhenControllerConnects(), prefs::startWhenControllerConnects);
         addSwitch(appSettings, "Keep DockPad's pairing from expiring",
                 "Android forgets a pairing that isn't used for 7 days, and then DockPad has to be paired again. This "
                         + "turns on Android's \"Disable adb authorization timeout\" (a Developer option) so it doesn't "

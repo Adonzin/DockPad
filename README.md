@@ -146,6 +146,8 @@ To use a theme you made: press **Save theme file**, copy the `.dockpadtheme` fil
 **Keeping it connected:**
 - **Pairing doesn't expire.** Android forgets a pairing that isn't used for 7 days. DockPad turns on Android's "Disable adb authorization timeout" so its pairing stays (**Settings → Keep DockPad's pairing from expiring**, on by default; turning it off restores Android's 7 days).
 - **No Wi-Fi when the handheld starts** (for example docked on Ethernet with Wi-Fi off)? A notification turns Wi-Fi on or picks a network in one tap, and DockPad starts the moment Wi-Fi connects. Any network works, even a phone hotspot without internet; Ethernet stays in use. Leaving Wi-Fi switched on next to Ethernet means nothing to tap at all.
+- **Turning on is quick and hands-off.** Turn on shows each step on the Home card, waits less than before, and if Wireless debugging isn't reachable right away, DockPad restarts it and tries once more by itself before asking you anything.
+- **Turns on when a controller connects.** If DockPad is off (say, after a restart without Wi-Fi), connecting a Bluetooth controller turns it on (**Settings → Turn on when a controller connects**, on by default; not after you turned DockPad off yourself).
 - **Off?** The Home tab says why the last try failed, and **Turn on** opens the connection screen with the fix.
 
 ### Connection screen
