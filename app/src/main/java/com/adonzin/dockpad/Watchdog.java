@@ -49,7 +49,9 @@ public class Watchdog extends JobService {
         new Thread(() -> {
             boolean retry = false;
             try {
-                if (!Starter.isRunning(this)) {
+                if (!Starter.mayStartInBackground(this)) {
+                    // screen off: not now (the next check or opening DockPad starts it)
+                } else if (Starter.patientVersion(this) != BuildConfig.VERSION_CODE) {
                     Starter.Result r = Starter.start(this, prefs.turnOffWirelessDebugging());
                     if (r.ok) prefs.applyTo(Starter.bridge(this), true);
                     else if (r.problem == Starter.Problem.NO_WIFI && !Starter.wifiConnected(this)) whenWifiConnects(this);

@@ -1941,6 +1941,7 @@ public class MainActivity extends AppCompatActivity implements ShortcutEditor.Ho
             String start = Starter.lastStart(this);
             String text = "DockPad " + BuildConfig.VERSION_NAME + "\n" + s
                     + (start.isEmpty() ? "" : "\n\nLast start attempt:\n" + start)
+                    + (Starter.startHistory(this).isEmpty() ? "" : "\n\nRecent starts:\n" + Starter.startHistory(this))
                     + (crash.isEmpty() ? "" : "\n\nLast app crash:\n" + crash);
             ui.post(() -> {
                 TextView tv = new TextView(this);

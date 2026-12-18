@@ -29,7 +29,9 @@ public class ControllerConnectReceiver extends BroadcastReceiver {
         PendingResult pr = goAsync();
         new Thread(() -> {
             try {
-                if (!Starter.isRunning(c)) StarterService.start(c);
+                if (Starter.mayStartInBackground(c) && Starter.patientVersion(c) != BuildConfig.VERSION_CODE) {
+                    StarterService.start(c);
+                }
             } catch (Exception ignored) {
             } finally {
                 pr.finish();

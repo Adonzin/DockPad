@@ -139,6 +139,44 @@ public final class Starter {
         return bridge(c).version() == BuildConfig.VERSION_CODE;
     }
 
+    /**
+     * For background checks: a running service can be slow to answer while the handheld sleeps, so
+     * ask a few times before deciding it's off (deciding wrongly means a needless restart, and
+     * Android's "Wireless debugging connected" sound).
+     */
+    public static int patientVersion(Context c) {
+        SocketBridge b = bridge(c);
+        for (int i = 0; i < 3; i++) {
+            int v = b.version();
+            if (v >= 0) return v;
+            if (!listening()) return -1; // nothing there at all: no need to wait
+            sleep(1000);
+        }
+        return -1;
+    }
+
+    /** Is anything listening on the service's port? (Refused straight away when not.) */
+    private static boolean listening() {
+        try (java.net.Socket s = new java.net.Socket()) {
+            s.connect(new java.net.InetSocketAddress("127.0.0.1", com.adonzin.dockpad.service.ShellMain.PORT), 500);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Whether a background start may go ahead now. While the screen is off, only when docked play
+     * is meant to stay ready (DockPad then has to be on to wake the handheld). */
+    public static boolean mayStartInBackground(Context c) {
+        try {
+            android.os.PowerManager pm = c.getSystemService(android.os.PowerManager.class);
+            if (pm == null || pm.isInteractive()) return true;
+            return c.getSharedPreferences("dockpad", Context.MODE_PRIVATE).getBoolean("stayReadyDocked", false);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
     public static boolean canControlWirelessDebugging(Context c) {
         return c.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS")
                 == android.content.pm.PackageManager.PERMISSION_GRANTED;
@@ -199,6 +237,20 @@ public final class Starter {
                 .append(", Wireless debugging ").append(wirelessDebuggingOn(c) ? "on" : "off")
                 .append(", may switch it ").append(canControlWirelessDebugging(c) ? "yes" : "no").append('\n');
         sb.append(steps);
+        android.content.SharedPreferences sp = c.getSharedPreferences("dockpad", Context.MODE_PRIVATE);
+        boolean screenOn = true;
+        try {
+            screenOn = c.getSystemService(android.os.PowerManager.class).isInteractive();
+        } catch (Exception ignored) {
+        }
+        String line = new java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.US).format(new java.util.Date(t0))
+                + "  " + (r.ok ? "started" : r.problem.name()) + "  by " + Thread.currentThread().getName()
+                .replace("DockPad-", "") + (screenOn ? "" : ", screen off");
+        String[] old = sp.getString("startHistory", "").split("\n");
+        StringBuilder hist = new StringBuilder();
+        for (int i = Math.max(0, old.length - 9); i < old.length; i++) if (!old[i].isEmpty()) hist.append(old[i]).append('\n');
+        hist.append(line);
+        sp.edit().putString("startHistory", hist.toString()).apply();
         c.getSharedPreferences("dockpad", Context.MODE_PRIVATE).edit()
                 .putString("lastStart", sb.toString())
                 .putString("lastProblem", r.ok ? "" : r.problem.name())
@@ -253,13 +305,17 @@ public final class Starter {
         return "Last try (" + when + "): " + what + ".";
     }
 
+    public static String startHistory(Context c) {
+        return c.getSharedPreferences("dockpad", Context.MODE_PRIVATE).getString("startHistory", "");
+    }
+
     public static String lastStart(Context c) {
         return c.getSharedPreferences("dockpad", Context.MODE_PRIVATE).getString("lastStart", "");
     }
 
     private static Result startLogged(Context c, boolean turnOffWirelessDebuggingAfter, Progress say) {
         SocketBridge b = bridge(c);
-        int running = b.version();
+        int running = patientVersion(c);
         if (running == BuildConfig.VERSION_CODE) return new Result(true, "already running", false);
         if (running >= 0) { // an older version: replace it
             say.step("Replacing an older DockPad service…");
@@ -378,6 +434,14 @@ public final class Starter {
             // A DockPad service that didn't answer (stuck, or left from another install) would keep
             // the new one from opening its port: stop any that are left first.
             String left = run(m, "pgrep -f " + SERVICE_MATCH).trim();
+            if (left.matches("[0-9\\s]+") && patientVersion(c) == BuildConfig.VERSION_CODE) {
+                say.step("The service answered after all: nothing to restart");
+                try {
+                    m.disconnect();
+                } catch (Exception ignored) {
+                }
+                return new Result(true, "already running", false);
+            }
             if (left.matches("[0-9\\s]+")) { // process ids only
                 say.step("Stopping a DockPad service that didn't answer (pid " + left.replace('\n', ' ') + ")");
                 run(m, "pkill -9 -f " + SERVICE_MATCH);
